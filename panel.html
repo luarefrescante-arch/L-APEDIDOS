@@ -111,6 +111,9 @@ th.num{text-align:right}
 .busy.on{display:block}
 @keyframes mv{to{background-position:-200% 0}}
 .loading{text-align:center;padding:60px 10px;color:var(--muted)}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:700;margin:14px 0 0}
+.chk input{width:22px;height:22px;min-height:0;margin:0;flex:none}
+.legend li.tot{border-top:2px solid var(--line);border-bottom:0;font-size:18px}
 @media(max-width:900px){.pos,.hero{grid-template-columns:1fr}.cart{position:static}}
 @media(max-width:600px){.logo{font-size:32px}.top h1{font-size:18px}.today{width:100%;margin:0;justify-content:space-between;gap:10px}h2{font-size:26px}
 .rrow{grid-template-columns:1fr 1fr}
@@ -129,7 +132,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <div class="today" aria-live="polite"><div>Ventas de hoy<b id="hVen">—</b></div><div>Pedidos hoy<b id="hPed">—</b></div><div>Utilidad hoy<b id="hUti">—</b></div><button class="sync" data-act="sync" title="Traer los pedidos nuevos">Actualizar</button><button class="sync" data-act="salir" title="Cerrar el panel en este equipo">Salir</button></div>
   </div>
   <nav id="tabs">
-    <button data-tab="resumen">Resumen</button><button data-tab="dia">Día a día</button><button data-tab="vender">Registrar venta</button><button data-tab="ventas">Ventas</button><button data-tab="productos">Productos y costos</button><button data-tab="insumos">Insumos</button><button data-tab="gastos">Gastos</button>
+    <button data-tab="resumen">Resumen</button><button data-tab="dia">Día a día</button><button data-tab="vender">Registrar venta</button><button data-tab="ventas">Ventas</button><button data-tab="productos">Productos y costos</button><button data-tab="insumos">Insumos</button><button data-tab="compras">Compras</button><button data-tab="gastos">Gastos</button><button data-tab="personal">Personal</button><button data-tab="balance">Balance</button>
   </nav>
 </header>
 <main>
@@ -169,7 +172,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <h2 id="dTitle">Día a día</h2>
   <p class="lead">Una fila por día. Al cerrar, cuenta el efectivo de la caja sin la base y escríbelo: el panel te dice si sobra o falta plata. Las transferencias revísalas en la app del banco.</p>
   <div class="card"><table class="stack"><thead><tr><th>Día</th><th class="num">Pedidos</th><th class="num">Ventas</th><th class="num">Efectivo</th><th class="num">Transferencia</th><th class="num">Costo</th><th class="num">Gastos</th><th class="num">Utilidad</th><th class="num">Acumulada</th><th class="num">Efectivo contado</th><th class="num">Diferencia</th></tr></thead><tbody id="dRows"></tbody></table></div>
-  <p class="note">Diferencia positiva: sobra plata en la caja. Negativa: falta. Si pagaste un gasto con efectivo de la caja, el faltante debería ser igual a ese gasto.</p>
+  <p class="note">Diferencia positiva: sobra plata en la caja. Negativa: falta. Ya descuenta los retiros del dueño que salieron de la caja. Si pagaste un gasto con efectivo de la caja, el faltante debería ser igual a ese gasto.</p>
 </section>
 
 <section id="v-vender" hidden>
@@ -228,9 +231,35 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <div class="card"><table class="stack"><thead><tr><th>Insumo</th><th class="num">Compra</th><th class="num">Precio</th><th class="num">Costo por unidad</th><th>Se usa en</th><th></th></tr></thead><tbody id="iRows"></tbody></table></div>
 </section>
 
+<section id="v-compras" hidden>
+  <h2>Compras</h2>
+  <p class="lead">Cada vez que compren insumos o materia prima (fruta, azúcar, leche condensada, vasos, bolsas para hielo), anótenlo aquí. No se resta otra vez de la utilidad, porque ese costo ya entra por las recetas. Sirve para tres cosas: el listado para el contador, saber cuánto se compró con factura y mantener al día el precio de los insumos.</p>
+  <div class="card">
+    <h3 style="margin-top:0" id="kFormT">Nueva compra</h3>
+    <div class="fields">
+      <div><label for="kFecha">Fecha</label><input type="date" id="kFecha"></div>
+      <div style="grid-column:span 2"><label for="kIns">Qué compraste</label><input id="kIns" list="kInsList" placeholder="Ej: Mango" autocomplete="off"><datalist id="kInsList"></datalist></div>
+      <div><label for="kCant" id="kCantL">Cantidad</label><input id="kCant" type="number" min="0" step="any" inputmode="decimal" placeholder="Ej: 10000"></div>
+      <div><label for="kVal">Valor pagado</label><input id="kVal" type="number" min="0" step="any" inputmode="decimal" placeholder="Ej: 30000"></div>
+      <div><label for="kProv">Proveedor (opcional)</label><input id="kProv" placeholder="Ej: Plaza de mercado" autocomplete="off"></div>
+    </div>
+    <div class="fields" style="margin-top:12px">
+      <div><label>¿Con factura o documento soporte?</label><div class="seg" id="kFac"><button data-act="kfac" data-v="1" aria-pressed="false">Sí</button><button data-act="kfac" data-v="0" aria-pressed="true">No</button></div></div>
+      <div style="grid-column:span 2"><label for="kNotas">Notas (opcional)</label><input id="kNotas" autocomplete="off"></div>
+    </div>
+    <label class="chk" id="kActW" hidden><input type="checkbox" id="kAct" checked> <span>Actualizar el precio de este insumo con esta compra</span></label>
+    <p class="note" id="kCalc">&nbsp;</p>
+    <div class="bar" style="margin:10px 0 0"><button class="btn" data-act="guardarCom">Guardar compra</button><button class="btn alt" data-act="cancelCom" id="kCancel" hidden>Cancelar</button></div>
+  </div>
+  <div class="kpis" id="kKpis"></div>
+  <p class="note" id="kNote"></p>
+  <h3 id="kTit">Compras del mes</h3>
+  <div class="card"><table class="stack"><thead><tr><th>Fecha</th><th>Qué</th><th>Proveedor</th><th class="num">Cantidad</th><th class="num">Valor</th><th>Factura</th><th></th></tr></thead><tbody id="kRows"></tbody></table></div>
+</section>
+
 <section id="v-gastos" hidden>
   <h2>Gastos del negocio</h2>
-  <p class="lead">Lo que no va dentro del vaso pero sí sale de la caja: arriendo, servicios, domicilios, nómina, publicidad. Se restan de la utilidad.</p>
+  <p class="lead">Lo que no va dentro del vaso pero sí sale de la caja: arriendo, servicios, domicilios, publicidad. Se restan de la utilidad. Los pagos al personal regístrenlos en <button class="btn alt sm" data-tab="personal">Personal</button> y las compras de insumos en <button class="btn alt sm" data-tab="compras">Compras</button> (aquí no, para no contarlas dos veces).</p>
   <div class="card">
     <h3 style="margin-top:0" id="gFormT">Nuevo gasto</h3>
     <div class="fields">
@@ -243,6 +272,82 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </div>
   <h3 id="gTit">Gastos del mes</h3>
   <div class="card"><table class="stack"><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th class="num">Valor</th><th></th></tr></thead><tbody id="gRows"></tbody></table></div>
+</section>
+<section id="v-personal" hidden>
+  <h2>Personal</h2>
+  <p class="lead">Quién trabaja en LÚA y cuánto se le paga. Cada pago queda como gasto de Nómina, así que se descuenta solo de la utilidad del mes.</p>
+  <div class="cols">
+    <div class="card">
+      <h3 style="margin-top:0" id="tFormT">Agregar persona</h3>
+      <div class="fields">
+        <div style="grid-column:1/-1"><label for="tNom">Nombre</label><input id="tNom" autocomplete="off" placeholder="Ej: Ana"></div>
+        <div style="grid-column:1/-1"><label for="tCar">Cargo o tarea (opcional)</label><input id="tCar" autocomplete="off" placeholder="Ej: Atención en el local"></div>
+        <div><label for="tPago">Pago acordado</label><input id="tPago" type="number" min="0" step="any" inputmode="decimal" placeholder="Ej: 60000"></div>
+        <div><label for="tFr">Cada cuánto</label><select id="tFr"><option>Por día</option><option>Semanal</option><option>Quincenal</option><option selected>Mensual</option></select></div>
+        <div><label for="tAct">¿Trabaja actualmente?</label><select id="tAct"><option value="1">Sí</option><option value="0">No</option></select></div>
+      </div>
+      <div class="bar" style="margin:14px 0 0"><button class="btn" data-act="guardarTra">Guardar persona</button><button class="btn alt" data-act="cancelTra" id="tCancel" hidden>Cancelar</button></div>
+    </div>
+    <div class="card" id="nCard">
+      <h3 style="margin-top:0">Registrar un pago</h3>
+      <div class="fields">
+        <div><label for="nFecha">Fecha</label><input type="date" id="nFecha"></div>
+        <div><label for="nPer">Persona</label><select id="nPer"></select></div>
+        <div><label for="nTipo">Qué se paga</label><select id="nTipo"><option>Sueldo</option><option>Turnos</option><option>Prima o bono</option><option>Seguridad social</option><option>Otro</option></select></div>
+        <div><label for="nVal">Valor</label><input id="nVal" type="number" min="0" step="any" inputmode="decimal"></div>
+        <div style="grid-column:1/-1"><label for="nDet">Detalle (opcional)</label><input id="nDet" autocomplete="off" placeholder="Ej: 1 al 15 de diciembre"></div>
+      </div>
+      <div class="bar" style="margin:14px 0 0"><button class="btn" data-act="guardarPago">Guardar pago</button></div>
+      <p class="note">Se guarda en Gastos con la categoría Nómina.</p>
+    </div>
+  </div>
+  <h3>Equipo</h3>
+  <div class="card"><table class="stack"><thead><tr><th>Nombre</th><th>Cargo</th><th class="num">Pago acordado</th><th class="num">Pagado este mes</th><th></th></tr></thead><tbody id="tRows"></tbody></table></div>
+  <h3 id="nTit">Pagos de nómina del mes</h3>
+  <div class="card"><table class="stack"><thead><tr><th>Fecha</th><th>Concepto</th><th class="num">Valor</th><th></th></tr></thead><tbody id="nRows"></tbody></table></div>
+</section>
+
+<section id="v-balance" hidden>
+  <h2 id="bTitle">Balance</h2>
+  <p class="lead">La utilidad dice cuánto ganó el negocio. El balance dice cuánto tiene. Aquí se anotan los retiros del dueño y, al cerrar cada mes, una foto de la plata, el inventario y las deudas.</p>
+  <div class="cols">
+    <div class="card">
+      <h3 style="margin-top:0" id="xFormT">Retiro del dueño</h3>
+      <p class="note" style="margin:0 0 12px">Plata que el dueño saca para él. No es un gasto, así que no baja la utilidad, pero sí sale de la caja o de la cuenta.</p>
+      <div class="fields">
+        <div><label for="xFecha">Fecha</label><input type="date" id="xFecha"></div>
+        <div><label for="xVal">Valor</label><input id="xVal" type="number" min="0" step="any" inputmode="decimal"></div>
+        <div style="grid-column:1/-1"><label>Salió de</label><div class="seg" id="xOri"><button data-act="xori" data-v="Caja" aria-pressed="true">Caja (efectivo)</button><button data-act="xori" data-v="Nu / banco" aria-pressed="false">Nu / banco</button></div></div>
+        <div style="grid-column:1/-1"><label for="xNot">Notas (opcional)</label><input id="xNot" autocomplete="off"></div>
+      </div>
+      <div class="bar" style="margin:14px 0 0"><button class="btn" data-act="guardarRet">Guardar retiro</button><button class="btn alt" data-act="cancelRet" id="xCancel" hidden>Cancelar</button></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0" id="bQTit">Lo que quedó en el mes</h3>
+      <ul class="legend" id="bQueda"></ul>
+      <p class="note">Lo que quedó en el negocio es la ganancia que no se sacó: plata para reinvertir o para tener un respaldo.</p>
+    </div>
+  </div>
+  <h3 id="xTit">Retiros del mes</h3>
+  <div class="card"><table class="stack"><thead><tr><th>Fecha</th><th class="num">Valor</th><th>Salió de</th><th>Notas</th><th></th></tr></thead><tbody id="xRows"></tbody></table></div>
+
+  <h3 id="bFotoT">Foto al cierre del mes</h3>
+  <div class="card">
+    <p class="note" style="margin:0 0 12px">Llénenla el último día del mes. Con valores aproximados es suficiente; lo importante es hacerlo cada mes.</p>
+    <div class="fields">
+      <div><label for="bCaja">Efectivo en caja</label><input id="bCaja" data-b="caja" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+      <div><label for="bBanco">Plata en Nu / banco</label><input id="bBanco" data-b="banco" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+      <div><label for="bInv">Inventario (aprox.)</label><input id="bInv" data-b="inventario" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+      <div><label for="bEq">Equipos y muebles</label><input id="bEq" data-b="equipos" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+      <div><label for="bOtr">Otros (lo que les deben, depósitos)</label><input id="bOtr" data-b="otros" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+      <div><label for="bDeu">Deudas</label><input id="bDeu" data-b="deudas" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+      <div style="grid-column:1/-1"><label for="bNot">Notas (opcional)</label><input id="bNot" data-b="notas" autocomplete="off" placeholder="Ej: debemos $200.000 al proveedor de vasos"></div>
+    </div>
+    <div class="calc" id="bCalc"></div>
+    <div id="bComp"></div>
+    <div class="bar" style="margin:14px 0 0"><button class="btn" data-act="guardarBal">Guardar foto del mes</button></div>
+    <p class="note">Inventario: lo que hay en bodega y congelador (fruta, pulpa, vasos) a precio de compra. Equipos: licuadoras, congelador, máquina de hielo, mesas, a lo que valdrían hoy usados. Deudas: préstamos, fiados a proveedores, cuotas pendientes.</p>
+  </div>
 </section>
 </main>
 
@@ -269,7 +374,7 @@ const GCATS=['Arriendo','Servicios','Nómina','Domicilios','Empaques','Publicida
 const UNI={g:'g',ml:'ml',und:'und'};
 const hoyLocal=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 let claveGuardada='';try{claveGuardada=localStorage.getItem('lua_clave')||''}catch(e){}
-const S={clave:claveGuardada,tab:'resumen',mes:hoyLocal().slice(0,7),D:null,cart:{},pago:'Efectivo',ent:'En el local',edit:null,insEdit:null,gasEdit:null,busy:0};
+const S={clave:claveGuardada,tab:'resumen',mes:hoyLocal().slice(0,7),D:null,cart:{},pago:'Efectivo',ent:'En el local',edit:null,insEdit:null,gasEdit:null,comEdit:null,traEdit:null,retEdit:null,kfac:false,xori:'Caja',balMes:null,busy:0};
 
 /* ---------- servidor ---------- */
 const API='https://script.google.com/macros/s/AKfycbxiGDnRxvSwIT-hKkjfMnSTr3mZUtBTCamZJlZwcEJNJ4VcLAp_h-Gs8RxG_0Nt06Os/exec';
@@ -284,11 +389,15 @@ function guardarClave(c){S.clave=c;try{c?localStorage.setItem('lua_clave',c):loc
 async function cargar(silencioso){if(!S.clave){login('');return}busy(1);try{S.D=await run('datos',S.mes,S.clave);$('#loading').hidden=true;$('#login').hidden=true;drawAll()}catch(e){const m=errMsg(e);if(m.startsWith('CLAVE:')){guardarClave('');login(m.slice(6).trim())}else if(!silencioso){$('#loading').textContent='No se pudieron cargar las cuentas: '+m;toast(m,true)}}finally{busy(-1)}}
 async function accion(fn,args,ok){if(S.busy)return false;busy(1);try{S.D=await run(fn,...args,S.mes,S.clave);drawAll();if(ok)toast(ok);return true}catch(e){const m=errMsg(e);if(m.startsWith('CLAVE:')){guardarClave('');login(m.slice(6).trim())}else toast(m,true);return false}finally{busy(-1)}}
 const P=()=>S.D?S.D.prods:[],I=()=>S.D?S.D.ins:[],V=()=>S.D?S.D.ventas:[],G=()=>S.D?S.D.gastos:[];
+const K=()=>S.D&&S.D.compras||[],T=()=>S.D&&S.D.personal||[],X=()=>S.D&&S.D.retiros||[],B=()=>S.D&&S.D.balance||[];
+const NOM=g=>g.cat==='Nómina';
+const resultado=()=>{const v=V(),ven=sum(v,x=>x.sub),cos=sum(v,x=>x.costoT),gas=sum(G(),x=>x.monto),ret=sum(X(),x=>x.valor);return{ven,cos,gas,net:ven-cos-gas,ret,queda:ven-cos-gas-ret}};
+const mesAnt=m=>{let [y,n]=m.split('-').map(Number);n--;if(n<1){n=12;y--}return y+'-'+pad(n)};
 const insMap=()=>Object.fromEntries(I().map(i=>[norm(i.nombre),i]));
 const costoReceta=(rec,m)=>rec.reduce((a,r)=>{const i=m[norm(r.insumo)];return a+(i?i.cu*(+r.cant||0):0)},0);
 
 /* ---------- pestañas ---------- */
-const TABS=['resumen','dia','vender','ventas','productos','insumos','gastos'];
+const TABS=['resumen','dia','vender','ventas','productos','insumos','compras','gastos','personal','balance'];
 function tab(t){S.tab=t;TABS.forEach(x=>$('#v-'+x).hidden=!S.D||x!==t);$$('#tabs button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
 
 /* ---------- dibujo ---------- */
@@ -313,7 +422,8 @@ function drawResumen(){
   if(vSin)wr+=`<div class="warn">${vSin===1?'1 pedido':vSin+' pedidos'} de este mes ${vSin===1?'se guardó':'se guardaron'} con algún producto sin costo.</div>`;
   $('#rWarn').innerHTML=wr;
   const dias=new Set(v.map(x=>x.fecha)).size;
-  $('#rKpis').innerHTML=[['Pedidos',ped],['Vasos vendidos',sum(v,x=>x.cant)],['Ticket promedio',ped?money(ven/ped):'—'],['Venta por día con ventas',dias?money(ven/dias):'—'],['Utilidad por pedido',ped?money(net/ped):'—']].map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join('');
+  const R=resultado(),nom=sum(g.filter(NOM),x=>x.monto);
+  $('#rKpis').innerHTML=[['Pedidos',ped],['Vasos vendidos',sum(v,x=>x.cant)],['Ticket promedio',ped?money(ven/ped):'—'],['Venta por día con ventas',dias?money(ven/dias):'—'],['Utilidad por pedido',ped?money(net/ped):'—'],['Nómina del mes',money(nom)],['Retiros del dueño',money(R.ret)],['Quedó en el negocio',money(R.queda)]].map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join('');
   const [y,m]=S.mes.split('-').map(Number),nd=new Date(y,m,0).getDate(),pd={};
   v.forEach(x=>{const d=+x.fecha.slice(8,10);pd[d]=pd[d]||{v:0,u:0};pd[d].v+=x.sub;pd[d].u+=x.util});
   const mx=Math.max(1,...Object.values(pd).map(x=>x.v));let dh='',dl='';
@@ -331,7 +441,7 @@ function drawDia(){
   let acum=0,rows='';
   for(let d=1;d<=nd;d++){const f=S.mes+'-'+pad(d);if(f>S.D.hoy&&S.mes===S.D.hoy.slice(0,7))break;
     const vs=V().filter(x=>x.fecha===f),gs=G().filter(x=>x.fecha===f),ven=sum(vs,x=>x.sub),ef=sum(vs.filter(x=>x.pago==='Efectivo'),x=>x.sub),tr=sum(vs.filter(x=>x.pago==='Transferencia'),x=>x.sub),co=sum(vs,x=>x.costoT),ga=sum(gs,x=>x.monto),ut=ven-co-ga;acum+=ut;
-    const c=caja[f],cont=c&&c.contado!==null?c.contado:null,dif=cont===null?null:cont-ef,dt=new Date(y,m-1,d);
+    const rc=sum(X().filter(x=>x.fecha===f&&x.origen==='Caja'),x=>x.valor),c=caja[f],cont=c&&c.contado!==null?c.contado:null,dif=cont===null?null:cont-(ef-rc),dt=new Date(y,m-1,d);
     rows+=`<tr${f===S.D.hoy?' style="background:var(--soft)"':''}><td><b>${DIAS[dt.getDay()]} ${d}</b></td><td class="num">${sum(vs,x=>x.cuenta)}</td><td class="num">${money(ven)}</td><td class="num">${money(ef)}</td><td class="num">${money(tr)}</td><td class="num">${money(co)}</td><td class="num">${money(ga)}</td><td class="num ${ut<0?'bad':''}">${money(ut)}</td><td class="num">${money(acum)}</td><td class="num"><input class="caja" type="number" min="0" step="any" inputmode="decimal" data-caja="${f}" value="${cont===null?'':cont}" aria-label="Efectivo contado el ${d}" placeholder="—"></td><td class="num ${dif===null?'':dif<0?'bad':dif>0?'good':''}">${dif===null?'—':dif===0?'Cuadra':money(dif)}</td></tr>`}
   $('#dRows').innerHTML=rows||'<tr><td colspan="11" class="empty">Este mes todavía no empieza.</td></tr>';
 }
@@ -356,13 +466,75 @@ function drawGastos(){
   $('#gTit').textContent='Gastos de '+mesNombre(S.mes)+': '+money(sum(G(),g=>g.monto));
   const L=G().slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
   $('#gRows').innerHTML=L.length?L.map(g=>`<tr><td>${esc(fechaCorta(g.fecha))}</td><td>${esc(g.concepto)}</td><td><span class="chip">${esc(g.cat)}</span></td><td class="num">${money(g.monto)}</td><td class="num"><button class="btn alt sm" data-act="editGas" data-f="${g.fila}">Editar</button> <button class="btn danger sm" data-act="delGas" data-f="${g.fila}">Borrar</button></td></tr>`).join(''):`<tr><td colspan="5" class="empty">Sin gastos en ${esc(mesNombre(S.mes))}.</td></tr>`}
+function insDe(n){return insMap()[norm(n)]||null}
+function drawCompras(){
+  $('#kInsList').innerHTML=I().slice().sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(i=>`<option value="${esc(i.nombre)}">`).join('');
+  const L=K().slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.fila-a.fila),tot=sum(L,x=>x.valor),fac=sum(L.filter(x=>x.factura),x=>x.valor),cos=sum(V(),x=>x.costoT);
+  $('#kTit').textContent='Compras de '+mesNombre(S.mes)+': '+money(tot);
+  $('#kKpis').innerHTML=[['Compras del mes',money(tot)],['Con factura',money(fac)],['Sin factura',money(tot-fac)],['Insumos usados según ventas',money(cos)]].map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join('');
+  $('#kNote').textContent=!L.length?'':tot-fac>0?'Las compras sin factura no le sirven al contador como costo. Para las de la plaza se puede hacer un documento soporte electrónico en la DIAN.':'Todas las compras del mes tienen factura.';
+  if(L.length&&cos>0)$('#kNote').textContent+=' Si lo comprado es mucho más que lo usado según las ventas, puede ser inventario guardado, desperdicio o recetas que se quedan cortas.';
+  $('#kRows').innerHTML=L.length?L.map(c=>`<tr><td>${esc(fechaCorta(c.fecha))}</td><td><b>${esc(c.insumo)}</b>${c.notas?`<br><span class="note">${esc(c.notas)}</span>`:''}</td><td>${esc(c.proveedor||'—')}</td><td class="num">${c.cant?esc(miles(c.cant)+' '+(UNI[c.unidad]||c.unidad||'')):'—'}</td><td class="num">${money(c.valor)}</td><td>${c.factura?'<span class="chip">Sí</span>':'<span class="chip r">No</span>'}</td><td class="num"><button class="btn alt sm" data-act="editCom" data-f="${c.fila}">Editar</button> <button class="btn danger sm" data-act="delCom" data-f="${c.fila}">Borrar</button></td></tr>`).join(''):`<tr><td colspan="7" class="empty">Sin compras en ${esc(mesNombre(S.mes))}.</td></tr>`;
+  comCalc()}
+function comCalc(){const i=insDe($('#kIns').value),c=+$('#kCant').value,v=+$('#kVal').value;
+  $('#kCantL').textContent='Cantidad'+(i?' ('+(UNI[i.unidad]||i.unidad)+')':'');
+  $('#kActW').hidden=!i;
+  let t='';if($('#kIns').value.trim()&&!i)t='No está en tus insumos: queda como compra suelta. Si lo usan en las recetas, créenlo primero en la pestaña Insumos.';
+  else if(i&&c>0&&v>0){const u=UNI[i.unidad]||i.unidad;t='Queda a '+money2(v/c)+' por '+(u==='und'?'unidad':u)+'. Precio actual en Insumos: '+money2(i.cu)+' por '+(u==='und'?'unidad':u)+'.'}
+  $('#kCalc').textContent=t||' '}
+function resetCom(){S.comEdit=null;$('#kFecha').value=S.D?S.D.hoy:hoyLocal();['kIns','kCant','kVal','kProv','kNotas'].forEach(x=>$('#'+x).value='');S.kfac=false;setSeg('#kFac',$('#kFac [data-v="0"]'));$('#kAct').checked=true;$('#kFormT').textContent='Nueva compra';$('#kCancel').hidden=true;comCalc()}
+async function saveCom(){const f=$('#kFecha').value,n=$('#kIns').value.trim(),v=+$('#kVal').value,c=$('#kCant').value===''?0:+$('#kCant').value,i=insDe(n);
+  if(!f||!n||!(v>0)){toast('Completa fecha, qué compraste y valor.',true);return}
+  if(c<0){toast('La cantidad no puede ser negativa.',true);return}
+  if(i&&$('#kAct').checked&&!(c>0)){toast('Para actualizar el precio del insumo escribe la cantidad.',true);return}
+  if(await accion('guardarCompra',[{fila:S.comEdit&&S.comEdit.fila,firma:S.comEdit&&S.comEdit.firma,fecha:f,proveedor:$('#kProv').value.trim(),insumo:n,cant:c,valor:v,factura:S.kfac,notas:$('#kNotas').value.trim(),actualizar:!!i&&$('#kAct').checked}],'Compra guardada'))resetCom()}
+
+function pagadoA(n){return sum(G().filter(g=>NOM(g)&&norm(String(g.concepto).split(' · ')[1])===norm(n)),g=>g.monto)}
+function drawPersonal(){
+  const L=T().slice().sort((a,b)=>(b.activo-a.activo)||a.nombre.localeCompare(b.nombre)),sel=$('#nPer').value;
+  $('#nPer').innerHTML=L.filter(t=>t.activo).length?L.filter(t=>t.activo).map(t=>`<option ${t.nombre===sel?'selected':''}>${esc(t.nombre)}</option>`).join(''):'<option value="">Primero agrega una persona</option>';
+  $('#tRows').innerHTML=L.length?L.map(t=>`<tr><td><b>${esc(t.nombre)}</b>${t.activo?'':' <span class="chip r">ya no trabaja</span>'}</td><td>${esc(t.cargo||'—')}</td><td class="num">${t.pago?money(t.pago)+' <span class="note">'+esc(t.frecuencia.toLowerCase())+'</span>':'—'}</td><td class="num">${money(pagadoA(t.nombre))}</td><td class="num">${t.activo?`<button class="btn sm" data-act="pagarA" data-f="${t.fila}">Pagar</button> `:''}<button class="btn alt sm" data-act="editTra" data-f="${t.fila}">Editar</button> <button class="btn danger sm" data-act="delTra" data-f="${t.fila}">Borrar</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay personas registradas.</td></tr>';
+  const N=G().filter(NOM).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  $('#nTit').textContent='Pagos de nómina de '+mesNombre(S.mes)+': '+money(sum(N,g=>g.monto));
+  $('#nRows').innerHTML=N.length?N.map(g=>`<tr><td>${esc(fechaCorta(g.fecha))}</td><td>${esc(g.concepto)}</td><td class="num">${money(g.monto)}</td><td class="num"><button class="btn danger sm" data-act="delGas" data-f="${g.fila}">Borrar</button></td></tr>`).join(''):`<tr><td colspan="4" class="empty">Sin pagos de nómina en ${esc(mesNombre(S.mes))}.</td></tr>`}
+function resetTra(){S.traEdit=null;['tNom','tCar','tPago'].forEach(x=>$('#'+x).value='');$('#tFr').value='Mensual';$('#tAct').value='1';$('#tFormT').textContent='Agregar persona';$('#tCancel').hidden=true}
+async function saveTra(){const n=$('#tNom').value.trim();if(!n){toast('Escribe el nombre.',true);return}
+  if(await accion('guardarTrabajador',[{fila:S.traEdit&&S.traEdit.fila,nombreAnterior:S.traEdit?S.traEdit.nombre:'',nombre:n,cargo:$('#tCar').value.trim(),pago:+$('#tPago').value||0,frecuencia:$('#tFr').value,activo:$('#tAct').value==='1'}],'Persona guardada'))resetTra()}
+function resetPago(){$('#nFecha').value=S.D?S.D.hoy:hoyLocal();$('#nVal').value='';$('#nDet').value='';$('#nTipo').value='Sueldo'}
+async function savePago(){const f=$('#nFecha').value,p=$('#nPer').value,v=+$('#nVal').value,d=$('#nDet').value.trim();
+  if(!p){toast('Primero agrega a la persona en la lista.',true);return}
+  if(!f||!(v>0)){toast('Completa fecha y valor.',true);return}
+  if(await accion('guardarGasto',[{fecha:f,concepto:$('#nTipo').value+' · '+p+(d?' · '+d:''),cat:'Nómina',monto:v}],'Pago a '+p+' guardado'))resetPago()}
+
+function drawBalance(){
+  const R=resultado(),nm=mesNombre(S.mes);
+  $('#bTitle').textContent='Balance · '+nm;$('#bQTit').textContent='Lo que quedó en '+MESES[+S.mes.slice(5,7)-1];
+  $('#bQueda').innerHTML=[['Utilidad neta',R.net],['Retiros del dueño',-R.ret]].map(r=>`<li><span>${esc(r[0])}</span><b class="num ${r[1]<0?'bad':''}">${money(r[1])}</b></li>`).join('')+`<li class="tot"><span>Quedó en el negocio</span><b class="num ${R.queda<0?'bad':'good'}">${money(R.queda)}</b></li>`;
+  const L=X().slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  $('#xTit').textContent='Retiros de '+nm+': '+money(R.ret);
+  $('#xRows').innerHTML=L.length?L.map(x=>`<tr><td>${esc(fechaCorta(x.fecha))}</td><td class="num">${money(x.valor)}</td><td>${esc(x.origen)}</td><td>${esc(x.notas||'—')}</td><td class="num"><button class="btn alt sm" data-act="editRet" data-f="${x.fila}">Editar</button> <button class="btn danger sm" data-act="delRet" data-f="${x.fila}">Borrar</button></td></tr>`).join(''):`<tr><td colspan="5" class="empty">Sin retiros en ${esc(nm)}.</td></tr>`;
+  $('#bFotoT').textContent='Foto al cierre de '+nm;
+  if(S.balMes!==S.mes){S.balMes=S.mes;const b=B().find(x=>x.mes===S.mes)||{};$$('[data-b]').forEach(i=>{const v=b[i.dataset.b];i.value=i.dataset.b==='notas'?(v||''):(v?v:'')})}
+  balCalc()}
+function balVals(){const o={};$$('[data-b]').forEach(i=>o[i.dataset.b]=i.dataset.b==='notas'?i.value.trim():(+i.value||0));return o}
+function balCalc(){const b=balVals(),act=b.caja+b.banco+b.inventario+b.equipos+b.otros,pat=act-b.deudas;
+  $('#bCalc').innerHTML=`<div>Lo que tiene<b>${money(act)}</b></div><div>Lo que debe<b>${money(b.deudas)}</b></div><div>Patrimonio del negocio<b class="${pat<0?'bad':''}">${money(pat)}</b></div>`;
+  const p=B().find(x=>x.mes===mesAnt(S.mes));let h='';
+  if(p&&act+b.deudas>0){const pp=p.caja+p.banco+p.inventario+p.equipos+p.otros-p.deudas,cambio=pat-pp,esp=resultado().queda,dif=cambio-esp,tol=Math.max(20000,Math.abs(resultado().ven)*.03);
+    h=`<div class="${Math.abs(dif)<=tol?'note':'warn'}">Frente al cierre de ${esc(MESES[+p.mes.slice(5,7)-1])}, el patrimonio ${cambio>=0?'creció':'bajó'} ${money(Math.abs(cambio))}. Según las cuentas del mes debía ${esp>=0?'crecer':'bajar'} ${money(Math.abs(esp))} (utilidad menos retiros). ${Math.abs(dif)<=tol?'Cuadra bastante bien.':'Diferencia de '+money(dif)+': puede faltar registrar una venta, un gasto o un retiro, o el inventario o los equipos se estimaron distinto.'}</div>`}
+  else if(!p)h='<p class="note">Cuando tengan la foto de dos meses seguidos, aquí verán si el patrimonio cambió lo mismo que dicen las cuentas.</p>';
+  $('#bComp').innerHTML=h}
+async function saveBal(){const b=balVals();b.mes=S.mes;if(await accion('guardarBalance',[b],'Balance de '+mesNombre(S.mes)+' guardado')){S.balMes=null;drawBalance()}}
+function resetRet(){S.retEdit=null;$('#xFecha').value=S.D?S.D.hoy:hoyLocal();$('#xVal').value='';$('#xNot').value='';S.xori='Caja';setSeg('#xOri',$('#xOri [data-v="Caja"]'));$('#xFormT').textContent='Retiro del dueño';$('#xCancel').hidden=true}
+async function saveRet(){const f=$('#xFecha').value,v=+$('#xVal').value;if(!f||!(v>0)){toast('Completa fecha y valor.',true);return}
+  if(await accion('guardarRetiro',[{fila:S.retEdit&&S.retEdit.fila,firma:S.retEdit&&S.retEdit.firma,fecha:f,valor:v,origen:S.xori,notas:$('#xNot').value.trim()}],'Retiro guardado'))resetRet()}
 function drawPos(){const q=norm($('#posQ').value),ps=P().filter(p=>!q||norm(p.clave).includes(q));
   $('#posGrid').innerHTML=ps.length?CATS.map(c=>{const g=ps.filter(p=>(CATS.includes(p.cat)?p.cat:'Otros')===c);if(!g.length)return'';
     return `<h3 style="margin-top:6px">${esc(c)}</h3><div class="pgrid">${g.map(p=>`<button class="pc" data-act="add" data-f="${p.fila}"><b>${esc(p.nombre)}</b><small>${esc(p.pres?p.pres+' · ':'')}${money(p.precio)}</small></button>`).join('')}</div>`}).join(''):'<div class="card empty">Ningún producto coincide.</div>'}
 function drawCart(){const ks=Object.keys(S.cart),C=ks.map(k=>S.cart[k]);
   $('#cartRows').innerHTML=C.length?ks.map(k=>{const c=S.cart[k];return `<div class="crow"><div>${esc(c.clave)}<small>${money(c.precio)}</small></div><div class="qty"><button data-act="menos" data-k="${esc(k)}" aria-label="Quitar uno">−</button><span>${c.cant}</span><button data-act="mas" data-k="${esc(k)}" aria-label="Agregar uno">+</button></div><b class="num">${money(c.precio*c.cant)}</b></div>`}).join(''):'<p class="empty">Toca un producto para agregarlo.</p>';
   const t=sum(C,c=>c.precio*c.cant),co=sum(C,c=>c.costo*c.cant);$('#cTot').textContent=money(t);$('#cCos').textContent=money(co);$('#cUti').textContent=money(t-co);$('#bVenta').disabled=!C.length}
-function drawAll(){if(!S.D)return;drawHoy();drawResumen();drawDia();drawVentas();drawProductos();drawInsumos();drawGastos();drawPos();drawCart();tab(S.tab)}
+function drawAll(){if(!S.D)return;drawHoy();drawResumen();drawDia();drawVentas();drawProductos();drawInsumos();drawCompras();drawGastos();drawPersonal();drawBalance();drawPos();drawCart();tab(S.tab)}
 
 /* ---------- producto (ventana) ---------- */
 function openProd(p){S.edit=p?{fila:p.fila,claveAnterior:p.clave,nombre:p.nombre,pres:p.pres,cat:p.cat,precio:p.precio,costoManual:p.costoManual||'',receta:p.receta.map(r=>({...r}))}:{fila:null,claveAnterior:'',nombre:'',pres:'',cat:'Granizados',precio:'',costoManual:'',receta:[]};
@@ -440,12 +612,29 @@ document.addEventListener('click',ev=>{
   case 'guardarGas':saveGas();break;
   case 'cancelGas':resetGas();break;
   case 'editGas':{const g=G().find(x=>x.fila==d.f);if(!g)break;S.gasEdit=g;$('#gFecha').value=g.fecha;$('#gCon').value=g.concepto;$('#gCat').value=GCATS.includes(g.cat)?g.cat:'Otros';$('#gMon').value=g.monto;$('#gFormT').textContent='Editar gasto';$('#gCancel').hidden=false;$('#gCon').focus();break}
-  case 'delGas':{const g=G().find(x=>x.fila==d.f);if(g)confirmar(b,()=>accion('borrarGasto',[g.fila,g.firma],'Gasto borrado'));break}
+  case 'delGas':{const g=G().find(x=>x.fila==d.f);if(g)confirmar(b,()=>accion('borrarGasto',[g.fila,g.firma],NOM(g)?'Pago borrado':'Gasto borrado'));break}
+  case 'kfac':S.kfac=d.v==='1';setSeg('#kFac',b);break;
+  case 'guardarCom':saveCom();break;
+  case 'cancelCom':resetCom();break;
+  case 'editCom':{const c=K().find(x=>x.fila==d.f);if(!c)break;S.comEdit=c;$('#kFecha').value=c.fecha;$('#kIns').value=c.insumo;$('#kCant').value=c.cant||'';$('#kVal').value=c.valor;$('#kProv').value=c.proveedor;$('#kNotas').value=c.notas;S.kfac=c.factura;setSeg('#kFac',$(`#kFac [data-v="${c.factura?1:0}"]`));$('#kAct').checked=false;$('#kFormT').textContent='Editar compra';$('#kCancel').hidden=false;comCalc();$('#kIns').focus();break}
+  case 'delCom':{const c=K().find(x=>x.fila==d.f);if(c)confirmar(b,()=>accion('borrarCompra',[c.fila,c.firma],'Compra borrada'));break}
+  case 'guardarTra':saveTra();break;
+  case 'cancelTra':resetTra();break;
+  case 'editTra':{const t=T().find(x=>x.fila==d.f);if(!t)break;S.traEdit=t;$('#tNom').value=t.nombre;$('#tCar').value=t.cargo;$('#tPago').value=t.pago||'';$('#tFr').value=t.frecuencia;$('#tAct').value=t.activo?'1':'0';$('#tFormT').textContent='Editar persona';$('#tCancel').hidden=false;$('#tNom').focus();break}
+  case 'delTra':{const t=T().find(x=>x.fila==d.f);if(t)confirmar(b,()=>accion('borrarTrabajador',[t.fila,t.nombre],'Persona borrada (sus pagos siguen en Gastos)'));break}
+  case 'pagarA':{const t=T().find(x=>x.fila==d.f);if(!t)break;$('#nPer').value=t.nombre;$('#nVal').value=t.pago||'';$('#nTipo').value='Sueldo';$('#nCard').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#nVal').focus(),300);break}
+  case 'guardarPago':savePago();break;
+  case 'xori':S.xori=d.v;setSeg('#xOri',b);break;
+  case 'guardarRet':saveRet();break;
+  case 'cancelRet':resetRet();break;
+  case 'editRet':{const x=X().find(y=>y.fila==d.f);if(!x)break;S.retEdit=x;$('#xFecha').value=x.fecha;$('#xVal').value=x.valor;$('#xNot').value=x.notas;S.xori=x.origen;setSeg('#xOri',$(`#xOri [data-v="${x.origen}"]`));$('#xFormT').textContent='Editar retiro';$('#xCancel').hidden=false;$('#xVal').focus();break}
+  case 'delRet':{const x=X().find(y=>y.fila==d.f);if(x)confirmar(b,()=>accion('borrarRetiro',[x.fila,x.firma],'Retiro borrado'));break}
+  case 'guardarBal':saveBal();break;
   }});
 document.addEventListener('input',ev=>{const t=ev.target;
   if(S.edit&&t.closest('#modal')){if(t.dataset.f)S.edit[t.dataset.f]=t.value;if(t.dataset.r!==undefined)S.edit.receta[+t.dataset.r][t.dataset.rf]=t.value;
     if(t.dataset.rf==='insumo'||t.dataset.f==='costoManual'||t.dataset.f==='precio'||t.dataset.rf==='cant')updCalc();return}
-  if(t.id==='vQ')drawVentas();if(t.id==='posQ')drawPos();if(['iCant','iPre','iUni'].includes(t.id))insCalc()});
+  if(t.id==='vQ')drawVentas();if(t.id==='posQ')drawPos();if(['iCant','iPre','iUni'].includes(t.id))insCalc();if(['kIns','kCant','kVal'].includes(t.id))comCalc();if(t.dataset&&t.dataset.b)balCalc()});
 document.addEventListener('change',ev=>{const t=ev.target;
   if(t.id==='mes'&&t.value)cambiarMes(t.value);
   if(t.dataset&&t.dataset.caja){const v=t.value.trim();accion('guardarCaja',[{fecha:t.dataset.caja,contado:v===''?null:+v,notas:''}],'Caja guardada')}});
@@ -455,8 +644,8 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.edit)closeModal
 
 /* ---------- arranque ---------- */
 $('#gCat').innerHTML=GCATS.map(c=>`<option>${c}</option>`).join('');
-$('#cFecha').value=hoyLocal();resetGas();
-cargar().then(()=>{if(S.D){$('#cFecha').value=S.D.hoy;resetGas()}});
+$('#cFecha').value=hoyLocal();resetGas();resetCom();resetPago();resetRet();
+cargar().then(()=>{if(S.D){$('#cFecha').value=S.D.hoy;resetGas();resetCom();resetPago();resetRet()}});
 /* trae pedidos nuevos cada minuto, sin interrumpir lo que estés escribiendo */
 setInterval(()=>{const a=document.activeElement;if(!S.D||document.hidden||S.busy||S.edit||(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))return;cargar(true)},60000);
 }
